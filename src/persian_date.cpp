@@ -164,6 +164,14 @@ namespace notmot {
             return PersianSeason::BAHAR;
         }
 
+        bool PersianDate::isValidJalaliDate(const Pd &pd) {
+            const bool validMonth = pd.month >= 1 && pd.month <= 12;
+            const bool validDay = pd.day >= 1 && pd.day <= getJalaliMonthLength(pd.year, pd.month);
+            const bool validYear = pd.year >= 1 && pd.year <= 3778;
+
+            return validMonth && validDay && validYear;
+        }
+
         bool PersianDate::replace(std::string &str, const std::string &from, const std::string &to) {
             size_t start_pos = str.find(from);
             if (start_pos == std::string::npos)
@@ -195,9 +203,9 @@ namespace notmot {
             //   div(153*m + 2,5)  == days from Mar 1 to the 1st of month m
             //   - kEpoch           == shift so JDN 0 lands on the correct day
             julianDay = div(y * kDaysInJulianCycle, 4) // whole years + leaps
-                               + div(153 * m + 2, 5) // day-of-year offset
-                               + day // day within the month
-                               - kEpoch; // epoch shift
+                        + div(153 * m + 2, 5) // day-of-year offset
+                        + day // day within the month
+                        - kEpoch; // epoch shift
 
             // --- Gregorian century correction -------------------------------------
             //   -(y/100) + y/400  ==  -(y/100) * 3/4   (integer arithmetic)
@@ -205,6 +213,31 @@ namespace notmot {
             julianDay += kCentryFix;
 
             return julianDay;
+        }
+
+        DateResult PersianDate::julianDayToGregorian(const std::int32_t julianDay) {
+            constexpr std::int32_t kYearBias = 100100;
+            constexpr std::int32_t kPersianEpoch = 139361631;
+            constexpr std::int32_t kDaysIn400Years = 146097; // 400 * 365 + 97 leap days
+            constexpr std::int32_t kGregorianEpoch = 183187720;
+
+            std::int32_t j = 4 * julianDay + kPersianEpoch;
+            j = j + div(div(4 * julianDay + kGregorianEpoch, kDaysIn400Years) * 3, 4) * 4 - 3908;
+            const std::int32_t i = div(mod(j, 1461), 4) * 5 + 308;
+            const std::int32_t day = div(mod(i, 153), 5) + 1;
+            const std::int32_t month = mod(div(i,153), 12) + 1;
+            const std::int32_t year = div(j, 1461) - kYearBias + div(8-month, 6);
+            return DateResult{
+                .year = static_cast<std::uint32_t>(year),
+                .month = static_cast<std::uint32_t>(month),
+                .day = static_cast<std::uint32_t>(day)
+            };
+        }
+
+        DateResult PersianDate::julianDayToJalali(const std::int32_t julianDay) {
+            const DateResult gregorian = julianDayToGregorian(julianDay);
+            std::int32_t jalaliYear = gregorian.year - 621;
+
         }
     } // pd
 } // notmot

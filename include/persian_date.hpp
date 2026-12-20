@@ -63,6 +63,12 @@ namespace notmot {
             time_t toTime_t();
         };
 
+        struct DateResult {
+            std::uint32_t year;
+            std::uint32_t month;
+            std::uint32_t day;
+        };
+
         template <typename T>
         T div(T a, T b);
 
@@ -102,9 +108,12 @@ namespace notmot {
 
             static PersianSeason getPersianSeason(std::uint16_t month);
 
+            static bool isValidJalaliDate(const Pd &pd);
         private:
             static bool replace(std::string &str, const std::string &from, const std::string &to);
             static std::int32_t gregorianToJulianDay(std::uint16_t year, std::uint16_t month, std::uint16_t day);
+            static DateResult julianDayToGregorian(std::int32_t julianDay);
+            static DateResult julianDayToJalali(std::int32_t julianDay);
         };
     }
 } // notmot
